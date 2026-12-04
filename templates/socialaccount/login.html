@@ -4,12 +4,13 @@
 {% block head_title %}{% trans "Redirecting..." %}{% endblock head_title %}
 {% block content %}
     <div class="auto-redirect-message">
+        <div class="spinner" aria-hidden="true"></div>
         {% if process == "connect" %}
-            <h1>{% blocktrans with provider.name as provider %}Connecting {{ provider }}{% endblocktrans %}</h1>
-            <p>{% trans "Hold on while we jump straight to the Google authorization screen." %}</p>
+            <h1>{% trans "Connecting another Google account" %}</h1>
+            <p>{% trans "Taking you to Google to choose the account to add." %}</p>
         {% else %}
-            <h1>{% blocktrans with provider.name as provider %}Signing in via {{ provider }}{% endblocktrans %}</h1>
-            <p>{% trans "We are taking you directly to Google to finish signing in." %}</p>
+            <h1>{% trans "Signing you in with Google" %}</h1>
+            <p>{% trans "Taking you to Google to finish signing in." %}</p>
         {% endif %}
         <p class="hint">{% trans "If nothing happens after a few seconds, click Continue below." %}</p>
     </div>
@@ -34,19 +35,16 @@
     </script>
 
     <style>
-        .auto-redirect-message {
-            text-align: center;
-            padding: 2rem 1rem;
+        .auto-redirect-message { text-align: center; padding: 3rem 1rem 1rem; }
+        .auto-redirect-message h1 { margin: 1rem 0 0.4rem; font-size: 1.4rem; }
+        .auto-redirect-message p { margin: 0.25rem 0; color: var(--muted, #666); }
+        .auto-redirect-message .hint { margin-top: 1rem; font-size: 0.9rem; }
+        .spinner {
+            width: 36px; height: 36px; margin: 0 auto; border-radius: 50%;
+            border: 3px solid var(--border, #ddd); border-top-color: var(--brand, #2563eb);
+            animation: chime-spin 0.8s linear infinite;
         }
-        .auto-redirect-message h1 {
-            margin-bottom: 0.5rem;
-        }
-        .auto-redirect-message p {
-            margin: 0.25rem 0;
-        }
-        .auto-redirect-message .hint {
-            margin-top: 1rem;
-            color: #666;
-        }
+        @keyframes chime-spin { to { transform: rotate(360deg); } }
+        #auto-provider-form { text-align: center; }
     </style>
 {% endblock content %}
