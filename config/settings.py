@@ -112,7 +112,8 @@ AUTHENTICATION_BACKENDS = [
     "allauth.account.auth_backends.AuthenticationBackend",
 ]
 
-LOGIN_REDIRECT_URL = env("LOGIN_REDIRECT_URL", default="/")
+# After sign-in, go straight to the dashboard, which lists every connected Google account.
+LOGIN_REDIRECT_URL = env("LOGIN_REDIRECT_URL", default="/dashboard/")
 LOGOUT_REDIRECT_URL = env("LOGOUT_REDIRECT_URL", default="/")
 ACCOUNT_EMAIL_VERIFICATION = env("ACCOUNT_EMAIL_VERIFICATION", default="optional")
 # Map deprecated allauth settings to the newer `ACCOUNT_LOGIN_METHODS` and `ACCOUNT_SIGNUP_FIELDS`
