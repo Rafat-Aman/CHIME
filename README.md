@@ -1,5 +1,7 @@
 # CHIME: Chunking & Hash Integrity Management Engine
 
+**Live demo:** https://chime-drive.onrender.com (free hosting, so the first visit can take about a minute to wake up)
+
 CHIME combines several Google Drive accounts into one storage space. A file is split into chunks in the browser, and the chunks are spread across the connected Drive accounts. A manifest records where each chunk is stored. When you download the file, CHIME puts it back together and checks that nothing was changed or lost.
 
 ## Features
@@ -25,6 +27,13 @@ drive_integration/   upload sessions, chunk proxy, manifests, download, health c
 static/              front-end JS (chunking, hashing, upload, download) and CSS
 templates/           Django templates
 ```
+
+## Deployment
+
+The live demo runs on Render (free web service) with a Neon Postgres database. The build command is
+`pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate`;
+the migrations also create the Google sign-in app and the admin user from the `GOOGLE_CLIENT_*` and
+`DJANGO_SUPERUSER_*` environment variables.
 
 ## Running locally
 
