@@ -48,100 +48,22 @@ def _humanize_bytes(n: int | None) -> str:
     return f"{n:.1f} {units[i]}" if i else f"{int(n)} {units[i]}"
 
 
-def _build_drive_quota_for_account(acc: SocialAccount) -> tuple[dict | None, str | None]:
-    """
-    Given a SocialAccount (Google), return (quota_dict, error_message).
-    quota: {"usage","limit","remaining"} (humanized strings)
-    """
-    # Lazy-import Google libs so manage.py check won't crash if deps not installed
-    try:
-        from google.oauth2.credentials import Credentials
-        from googleapiclient.discovery import build
-        from google.auth.transport.requests import Request
-    except Exception:
-        return None, (
-            "Google API client not installed. "
-            "Run: pip install google-api-python-client google-auth google-auth-httplib2 google-auth-oauthlib"
-        )
-
-    tok = (
-        SocialToken.objects
-        .filter(account=acc)
-        .order_by("-id")
-        .first()
-    )
-    if not tok:
-        return None, "No OAuth token stored for this account."
-
-    try:
-        app = SocialApp.objects.get(provider="google")
-        client_id, client_secret = app.client_id, app.secret
-    except SocialApp.DoesNotExist:
-        return None, "Google SocialApp not configured for this site."
-
-    try:
-        # allauth stores refresh_token in token_secret for OAuth2
-        creds = Credentials(
-            token=tok.token,
-            refresh_token=tok.token_secret,
-            client_id=client_id,
-            client_secret=client_secret,
-            token_uri="https://oauth2.googleapis.com/token",
-            scopes=[
-                "https://www.googleapis.com/auth/drive.metadata.readonly",
-                "openid", "email", "profile",
-            ],
-        )
-
-        if creds.expired and creds.refresh_token:
-            creds.refresh(Request())
-            if creds.token and creds.token != tok.token:
-                tok.token = creds.token
-                tok.save(update_fields=["token"])
-
-        service = build("drive", "v3", credentials=creds)
-        about = service.about().get(fields="storageQuota").execute()
-        sq = about.get("storageQuota", {})
-        usage = int(sq.get("usage", 0))
-        limit = int(sq.get("limit", 0)) or None
-        remaining = (limit - usage) if limit else None
-
-        quota = {
-            "usage": _humanize_bytes(usage),
-            "limit": _humanize_bytes(limit) if limit else "unlimited",
-            "remaining": _humanize_bytes(remaining) if remaining is not None else None,
-        }
-        return quota, None
-    except Exception as e:
-        return None, str(e)
-
-
 # ---------- Views ----------
 
-def home(request):
-    """Landing page."""
-    context = {"has_google_app": _site_has_google_app()}
-    return render(request, "home.html", context)
-
-
-@login_required
-def dashboard(request):
-    """
-    Build the `items` list your dashboard template expects:
-      items = [{ "account": SocialAccount, "quota": {...} | None, "error": str | None }]
-    """
-    accounts = (
-        SocialAccount.objects
-        .filter(user=request.user, provider="google")
-        .select_related("user")
+def _connected_accounts(user):
+    """All Google accounts linked to this CHIME user, oldest first."""
+    return list(
+        SocialAccount.objects.filter(user=user, provider="google").order_by("date_joined", "pk")
     )
 
-    items = []
-    for acc in accounts:
-        quota, error = _build_drive_quota_for_account(acc)
-        items.append({"account": acc, "quota": quota, "error": error})
 
-    return render(request, "dashboard.html", {"items": items})
+def home(request):
+    """Landing page: sign-in for visitors, a summary of linked accounts for signed-in users."""
+    context = {"has_google_app": _site_has_google_app()}
+    if request.user.is_authenticated:
+        context["accounts"] = _connected_accounts(request.user)
+        context["login_uid"] = request.session.get("chime_login_uid")
+    return render(request, "home.html", context)
 
 
 @login_required
@@ -279,11 +201,7 @@ def dashboard(request):
     Build the `items` list your dashboard template expects and also compute
     the cross-account totals for the big donut.
     """
-    accounts = (
-        SocialAccount.objects
-        .filter(user=request.user, provider="google")
-        .select_related("user")
-    )
+    accounts = _connected_accounts(request.user)
 
     items = []
     for acc in accounts:
@@ -322,7 +240,11 @@ def dashboard(request):
         "pct_used": (int(round((total_used_b / total_limit_b) * 100)) if total_limit_b else None),
     }
 
-    return render(request, "dashboard.html", {"items": items, "total": total})
+    return render(request, "dashboard.html", {
+        "items": items,
+        "total": total,
+        "login_uid": request.session.get("chime_login_uid"),
+    })
 
 
 #uploadschuning
