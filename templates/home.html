@@ -1,40 +1,77 @@
 {% extends "base.html" %}
 {% load socialaccount %}
 
-{% block title %}Home | CHIME{% endblock %}
+{% block title %}{% if request.user.is_authenticated %}Home{% else %}Sign in{% endif %} | CHIME{% endblock %}
 
 {% block content %}
+{% if request.user.is_authenticated %}
   <section class="hero hero-splash">
     <div class="hero-card">
-      <p class="hero-pill">Google Drive companion</p>
-      <h1>Welcome{% if request.user.is_authenticated %}, {{ request.user.username }}{% endif %}</h1>
+      <p class="hero-pill">Signed in</p>
+      <h1>Welcome back{% if request.user.first_name %}, {{ request.user.first_name }}{% endif %}</h1>
       <p class="lead">
-        Link multiple Google accounts and see Drive storage for each on your dashboard.
+        {% with n=accounts|length %}
+          You have {{ n }} Google account{{ n|pluralize }} linked to CHIME. Sign in with any of them to get back here.
+        {% endwith %}
       </p>
 
-      {% if request.user.is_authenticated %}
-        <div class="actions">
-          <a class="btn" href="{% url 'dashboard' %}">Go to Dashboard</a>
-          <a class="btn-outline" href="{% url 'profile' %}">View Profile</a>
-        </div>
-      {% else %}
-        {% if has_google_app %}
-          <div class="actions hero-actions">
-            <a class="btn btn-cta" href="{% provider_login_url 'google' %}">
-              <span class="g-icon" aria-hidden="true"></span>
-              <span class="cta-text">Sign in with Google</span>
-            </a>
-            <p class="cta-footnote">Secure Google sign-in. Connect more accounts any time.</p>
-          </div>
-        {% else %}
-          <div class="actions">
-            <p class="note">
-              Google sign-in isn't configured yet. In <strong>/admin</strong>, set:
-              <em>Sites -> 127.0.0.1:8000</em> and <em>Social applications -> Google</em>.
-            </p>
-          </div>
-        {% endif %}
+      {% if accounts %}
+        <ul class="linked-accounts">
+          {% for acc in accounts %}
+            {% with data=acc.extra_data %}
+            <li class="linked-account">
+              {% if data.picture %}
+                <img class="avatar sm" src="{{ data.picture }}" alt="" referrerpolicy="no-referrer">
+              {% else %}
+                <span class="avatar sm avatar-fallback" aria-hidden="true">{{ data.email|default:"?"|first|upper }}</span>
+              {% endif %}
+              <span class="linked-meta">
+                <span class="linked-email">{{ data.email|default:acc.uid }}</span>
+                <span class="linked-sub">Connected {{ acc.date_joined|date:"M j, Y" }}</span>
+              </span>
+              {% if acc.uid == login_uid %}<span class="badge">Signed in with this</span>{% endif %}
+            </li>
+            {% endwith %}
+          {% endfor %}
+        </ul>
       {% endif %}
+
+      <div class="actions">
+        <a class="btn" href="{% url 'dashboard' %}">Open dashboard</a>
+        <a class="btn btn-google" href="{% provider_login_url 'google' process='connect' %}">
+          <span class="g-icon" aria-hidden="true"></span> Connect another account
+        </a>
+      </div>
     </div>
   </section>
+{% else %}
+  <section class="signin">
+    <div class="signin-card">
+      <div class="signin-logo" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="44" height="44"><rect x="4" y="10" width="40" height="28" rx="6" fill="none" stroke="currentColor" stroke-width="3"/><path d="M12 19h10M12 25h16M12 31h7" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="35" cy="24" r="5" fill="currentColor"/></svg>
+      </div>
+      <h1 class="signin-title">Sign in to CHIME</h1>
+      <p class="signin-lead">One storage space across all your Google Drive accounts.</p>
+
+      {% if has_google_app %}
+        <a class="btn btn-cta signin-btn" href="{% provider_login_url 'google' process='login' %}">
+          <span class="g-icon" aria-hidden="true"></span>
+          <span class="cta-text">Continue with Google</span>
+        </a>
+        <p class="signin-hint">Already linked several accounts? Sign in with any of them and you'll see them all.</p>
+      {% else %}
+        <p class="note">
+          Google sign-in isn't configured yet. Set <code>GOOGLE_CLIENT_ID</code> and
+          <code>GOOGLE_CLIENT_SECRET</code>, then run <code>python manage.py migrate</code>.
+        </p>
+      {% endif %}
+
+      <ul class="signin-features">
+        <li><strong>Pool your storage</strong><span>Files are split into chunks and spread across your linked Drives.</span></li>
+        <li><strong>Integrity checked</strong><span>Every chunk and file is verified with SHA-256 on download.</span></li>
+        <li><strong>Limited access</strong><span>CHIME only touches files it creates, plus your storage totals.</span></li>
+      </ul>
+    </div>
+  </section>
+{% endif %}
 {% endblock %}

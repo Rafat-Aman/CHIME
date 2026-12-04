@@ -79,7 +79,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      <small>&copy; {{ now|date:"Y" }} CHIME. All rights reserved.</small>
+      <small>&copy; {% now "Y" %} CHIME. All rights reserved.</small>
       <div class="footer-links">
         <a href="{% url 'home' %}">Home</a>
         {% if request.user.is_authenticated %}

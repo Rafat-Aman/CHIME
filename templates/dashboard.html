@@ -46,7 +46,8 @@
 
   <section class="card">
     <div class="card-head">
-      <h3>Connected Google accounts</h3>
+      <h3>Connected Google accounts{% if items %} <span class="count">{{ items|length }}</span>{% endif %}</h3>
+      <p class="card-sub">Sign in with any of these accounts to get back to this dashboard.</p>
     </div>
 
     {% if items %}
@@ -55,10 +56,11 @@
           {% with acc=item.account data=item.account.extra_data q=item.quota err=item.error %}
           <li class="account">
             <div class="account-main">
-              {% if data.picture %}<img class="avatar" src="{{ data.picture }}" alt="">{% endif %}
+              {% if data.picture %}<img class="avatar" src="{{ data.picture }}" alt="" referrerpolicy="no-referrer">{% else %}<span class="avatar avatar-fallback" aria-hidden="true">{{ data.email|default:"?"|first|upper }}</span>{% endif %}
               <div class="meta">
-                <div class="name">{{ data.name|default:acc.uid }}</div>
+                <div class="name">{{ data.name|default:acc.uid }}{% if acc.uid == login_uid %} <span class="badge">Signed in with this</span>{% endif %}</div>
                 <div class="sub">{{ data.email|default:"(no email)" }}</div>
+                <div class="sub sub-dim">Connected {{ acc.date_joined|date:"M j, Y" }}{% if acc.last_login %} · last used {{ acc.last_login|timesince }} ago{% endif %}</div>
 
                 {% if q %}
                   <dl class="details" style="margin-top:8px">
